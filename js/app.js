@@ -14,7 +14,7 @@ const fxRoot = document.getElementById('fx-root');
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const S = {
-  lang: 'hu',
+  lang: 'en',
   data: {}, // grade -> problems[] | 'loading' | 'error'
   byId: {},
   sel: null, // selected option in practice quiz
@@ -57,7 +57,7 @@ function hintEv(context, auto) {
 /* ---------------- helpers ---------------- */
 const t = (k, ...a) => { const v = STR[S.lang][k]; return typeof v === 'function' ? v(...a) : v; };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const tx = (v) => (v == null ? '' : typeof v === 'string' || typeof v === 'number' ? String(v) : v[S.lang] || v.hu);
+const tx = (v) => (v == null ? '' : typeof v === 'string' || typeof v === 'number' ? String(v) : v[S.lang] || v.en || v.hu);
 const band = (g) => (g <= 4 ? 'young' : g <= 6 ? 'mid' : 'teen');
 const pct = (x) => `${Math.round(x * 100)}%`;
 const topicName = (k) => (TOPICS[k] ? TOPICS[k][S.lang] : k);
@@ -65,7 +65,7 @@ const topicIcon = (k) => (TOPICS[k] ? TOPICS[k].icon : '•');
 const fmtTime = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const fmtDur = (sec) => { const m = Math.floor(sec / 60), s = sec % 60; return m ? `${m} ${t('minutes')} ${s} ${t('seconds')}` : `${s} ${t('seconds')}`; };
 const fmtDate = (iso, withTime) => {
-  try { return new Intl.DateTimeFormat(S.lang === 'hu' ? 'hu-HU' : 'uk-UA', withTime ? { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' } : { month: 'short', day: 'numeric' }).format(new Date(iso)); }
+  try { return new Intl.DateTimeFormat(S.lang === 'hu' ? 'hu-HU' : S.lang === 'uk' ? 'uk-UA' : 'en-GB', withTime ? { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' } : { month: 'short', day: 'numeric' }).format(new Date(iso)); }
   catch (e) { return iso.slice(0, 10); }
 };
 const blanketIcon = (cls = '') => `<svg class="blk ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6 Q12 3 21 6 L20 18 Q12 21 4 18 Z" fill="#7DD3FC" stroke="#1E5A8A" stroke-width="1.4" stroke-linejoin="round"/><path d="M8.5 5 L8 19.6 M15 4.9 L15.4 19.7 M3.6 11.5 Q12 9.5 20.5 11.5" stroke="#fff" stroke-width="1.7" fill="none"/><path d="M4.4 18.3 l-1 2 M8.5 19.5 l-.4 2 M12.5 19.8 v2 M16.5 19.4 l.5 2 M20 18.2 l1 2" stroke="#1E5A8A" stroke-width="1.2" stroke-linecap="round"/></svg>`;
@@ -107,11 +107,11 @@ function route() {
 const go = (h) => { if (location.hash === h) render(); else location.hash = h; };
 
 function setLang(l) {
-  S.lang = l === 'uk' ? 'uk' : 'hu';
+  S.lang = l === 'uk' || l === 'hu' ? l : 'en';
   const st = store.load();
   st.lang = S.lang;
   store.save();
-  document.documentElement.lang = S.lang === 'uk' ? 'uk' : 'hu';
+  document.documentElement.lang = S.lang;
   document.title = STR[S.lang].appName;
 }
 
@@ -135,7 +135,8 @@ async function loadGrade(g) {
 
 /* ---------------- shared UI ---------------- */
 function langToggle() {
-  return `<div class="lang" role="group" aria-label="Nyelv / Мова">
+  return `<div class="lang" role="group" aria-label="Language / Nyelv / Мова">
+    <button type="button" data-act="lang" data-l="en" aria-pressed="${S.lang === 'en'}" lang="en">EN</button>
     <button type="button" data-act="lang" data-l="hu" aria-pressed="${S.lang === 'hu'}" lang="hu">HU</button>
     <button type="button" data-act="lang" data-l="uk" aria-pressed="${S.lang === 'uk'}" lang="uk">UA</button>
   </div>`;
@@ -143,7 +144,7 @@ function langToggle() {
 
 function topBar({ back, title, sub }) {
   return `<header class="top">
-    ${back ? `<button class="icon-btn" data-act="nav" data-to="${back}" aria-label="${t('back')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>` : `<a class="brand" href="#/" aria-label="${t('home')}">${owl('happy', 'owl-xs')}<span class="bt"><b>Zrínyi</b><small>${S.lang === 'hu' ? 'gyakorló' : 'тренажер'}</small></span></a>`}
+    ${back ? `<button class="icon-btn" data-act="nav" data-to="${back}" aria-label="${t('back')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>` : `<a class="brand" href="#/" aria-label="${t('home')}">${owl('happy', 'owl-xs')}<span class="bt"><b>Zrínyi</b><small>${S.lang === 'hu' ? 'gyakorló' : S.lang === 'uk' ? 'тренажер' : 'practice'}</small></span></a>`}
     ${title ? `<div class="top-title"><h1>${esc(title)}</h1>${sub ? `<span>${esc(sub)}</span>` : ''}</div>` : '<div class="top-title"></div>'}
     ${langToggle()}
   </header>`;
@@ -956,7 +957,7 @@ function screenAdmin(code) {
    version.json on the server says which version is live. When it differs from APP_VERSION, the page reloads itself,
    but only at a safe moment: never during a quiz or a mistake review (progress is saved anyway, but a reload there
    would drop the chosen-but-not-confirmed answer and open hints), never with a dialog open. */
-const APP_VERSION = 'zrinyi-v15';
+const APP_VERSION = 'zrinyi-v16';
 let updateReady = false;
 const SAFE_ROUTES = ['start', 'home', 'progress', 'parents', 'shop', 'admin'];
 function safeToReload() {
@@ -1627,7 +1628,7 @@ store.onExternalChange(() => { S.rv = null; render(); toast(t('syncedNewer')); }
 (function boot() {
   const st = store.load();
   let l = st.lang;
-  if (!l) l = 'hu';
+  if (!l) l = 'en';
   setLang(l);
   ana.setUser({ ui_lang: S.lang });
   render();
